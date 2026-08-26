@@ -1,0 +1,86 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ledger_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-ledger_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ledger_pass}
+      POSTGRES_DB: ${DB_NAME:-ledger_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ledger_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ledger_network
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ledger_api
+    command: gunicorn app.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 300 --access-logfile - --error-logfile - --log-level debug
+    environment:
+      DEBUG: "False"
+      DB_ENGINE: django.db.backends.postgresql
+      DB_NAME: ${DB_NAME:-ledger_db}
+      DB_USER: ${DB_USER:-ledger_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ledger_pass}
+      DB_HOST: db
+      DB_PORT: 5432
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,api,testserver}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    networks:
+      - ledger_network
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ledger_web
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    depends_on:
+      - api
+    volumes:
+      - ./frontend/src:/app/src
+    networks:
+      - ledger_network
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: ledger_proxy
+    ports:
+      - "8443:443"
+      - "8080:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - ledger_network
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  ledger_network:
+    driver: bridge

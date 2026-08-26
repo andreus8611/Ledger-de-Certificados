@@ -1,0 +1,41 @@
+# Django
+Django==5.2
+djangorestframework==3.15.0
+django-cors-headers==4.4.0
+
+# Core Dependencies
+setuptools==70.2.0
+
+# Database
+psycopg[binary]==3.1.20
+django-simple-history==3.6.0
+
+# Authentication & Security
+djangorestframework-simplejwt==5.3.0
+argon2-cffi==25.1.0
+django-axes==6.3.0
+
+# Production
+gunicorn==23.0.0
+whitenoise==6.8.2
+
+# Environment
+python-decouple==3.8
+
+# API Documentation
+drf-spectacular==0.29.0
+
+# Utilities
+requests==2.32.3
+python-dateutil==2.8.2
+
+# Testing
+pytest==7.4.4
+pytest-django==4.7.0
+pytest-cov==4.1.0
+factory-boy==3.3.0
+
+# Development
+black==24.1.1
+isort==5.13.2
+flake8==7.0.0

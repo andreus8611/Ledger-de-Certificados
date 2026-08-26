@@ -1,0 +1,14 @@
+"""
+App configuration.
+"""
+
+from django.apps import AppConfig
+
+
+class CertificatesConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'app.certificates'
+    verbose_name = 'Certificates'
+
+    def ready(self):
+        from . import signals  # noqa

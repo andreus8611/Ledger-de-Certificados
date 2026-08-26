@@ -1,0 +1,56 @@
+# Caddyfile - Reverse proxy for local development
+{
+    auto_https off
+}
+
+# HTTP ports - serve directly without TLS
+http://localhost:80, http://localhost:8080 {
+    @api {
+        path /api/*
+        path /admin/*
+        path /static/*
+        path /media/*
+    }
+
+    handle @api {
+        # Forward HTTP as-is (not HTTPS) to backend for local dev
+        reverse_proxy api:8000 {
+            header_down -Strict-Transport-Security
+        }
+    }
+
+    handle {
+        reverse_proxy web:80
+    }
+
+    encode gzip
+    log {
+        output stdout
+        format json
+    }
+}
+
+# HTTPS port - with internal TLS
+https://localhost:8443 {
+    @api {
+        path /api/*
+        path /admin/*
+        path /static/*
+        path /media/*
+    }
+
+    handle @api {
+        reverse_proxy api:8000
+    }
+
+    handle {
+        reverse_proxy web:80
+    }
+
+    tls internal
+    encode gzip
+    log {
+        output stdout
+        format json
+    }
+}
